@@ -1416,3 +1416,41 @@ main { overflow-x: clip; }
  .secondary-data-project .project-art { height: 160px; min-height: 0; }
  .secondary-data-project .project-body { padding: 24px; }
 }
+
+/* Learning notes: latest three on the homepage, permanent pages in the archive. */
+.notes-section-heading { display:flex; justify-content:space-between; gap:28px; align-items:end; margin-bottom:28px; }
+.notes-section-heading h2 { margin-bottom:0; }
+.notes-section-heading .eyebrow { color:var(--muted); font-size:12px; letter-spacing:.2px; }
+.notes-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
+.note-card { min-width:0; border-top:1px solid var(--border); padding-top:20px; }
+.note-card time, .note-intro time { font-size:12px; color:var(--muted); }
+.note-card h3 { font-size:19px; line-height:1.4; margin:12px 0; font-weight:500; overflow-wrap:anywhere; }
+.note-card h3 a:hover { color:var(--accent); }
+.note-card p { font-size:14px; color:var(--muted); line-height:1.8; }
+.notes-heading .lead { color:var(--muted); max-width:720px; }
+.notes-year { padding-top:42px; }
+.notes-year h2 { font-size:24px; }
+.notes-empty { padding-block:48px; border-top:1px solid var(--border); margin-top:32px; }
+.notes-empty h2 { font-size:25px; }
+.notes-empty p, .notes-empty-inline { color:var(--muted); font-size:14px; }
+.notes-empty-inline { grid-column:1/-1; margin:0; }
+.note-reading { max-width:800px; padding-block:64px; }
+.note-intro h1 { font-size:clamp(32px,4.8vw,52px); line-height:1.18; letter-spacing:-1.4px; overflow-wrap:anywhere; }
+.note-intro .lead { color:var(--muted); font-size:18px; margin-block:24px 36px; }
+.note-body { font-size:16px; line-height:1.9; padding-bottom:28px; }
+.note-body h2 { font-size:27px; letter-spacing:-.6px; margin-top:36px; }
+.note-body h3, .note-body h4 { margin-top:28px; }
+.note-body p, .note-body li { color:var(--muted); overflow-wrap:anywhere; }
+.note-body a { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+.note-body code { font-size:.9em; font-family:Consolas,monospace; }
+.note-body pre { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:20px; overflow:auto; line-height:1.6; }
+.note-image { max-width:100%; height:auto; border-radius:8px; margin-block:24px; }
+@media(max-width:900px) { .notes-grid { grid-template-columns:1fr 1fr; } }
+@media(max-width:760px) {
+ .notes-section-heading { align-items:start; flex-direction:column; gap:14px; }
+ .notes-grid { grid-template-columns:1fr; }
+ .note-reading { padding-block:40px; }
+ .note-body { font-size:15px; }
+ .note-intro .lead { font-size:16px; }
+ .note-body pre { padding:16px; }
+}

@@ -89,3 +89,11 @@ The homepage now leads with the introduction and two data projects. Professional
 Olist is the primary project linked from the hero, with a larger featured card, verified dataset scope and delivery metrics, and a regional finding linked to the full case study. Academic machine learning remains a compact secondary project. No new outcome or deployment claims are added. The photo and orbital implementation are unchanged.
 
 Olist project repository: https://github.com/shiwakotisupriya/olist (provided by the owner). Linked from the flagship card and case study.
+
+## Learning Notes
+
+See LEARNING-NOTES.md for publishing steps. Write Markdown in posts/, set status to published, and run python tools/build_notes.py. The generator creates permanent notes/ pages, the full learning.html archive, and the latest three notes on the homepage. Drafts are excluded from generated listings, not treated as private storage. No posts are fabricated at setup.
+
+## Browser admin and automatic publishing
+
+See ADMIN-SETUP.md. The admin/ page uses a repository-restricted GitHub token held only in tab memory. The supplied .github/workflows/publish.yml regenerates notes with --clean and deploys a filtered _site artifact on main pushes. Set GitHub Pages Source to GitHub Actions once. Live login requires the owner token; no credentials are embedded. The original local publishing command still works.
