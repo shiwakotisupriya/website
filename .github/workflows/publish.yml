@@ -1,7 +1,6 @@
+# Optional manual GitHub Pages deployment. Vercel handles automatic production publishing.
 name: Publish portfolio and learning notes
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

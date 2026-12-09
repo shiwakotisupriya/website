@@ -3,18 +3,22 @@
 const OWNER = 'shiwakotisupriya', REPO = 'website', BRANCH = 'main';
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const el = id => document.getElementById(id);
-let token = '', current = null, files = [], dirty = false, busy = false;
+let current = null, files = [], dirty = false, busy = false;
 function message(text, error = false) { el('message').textContent = text; el('message').dataset.error = String(error); }
 function setBusy(value) { busy = value; document.querySelectorAll('button').forEach(button => button.disabled = value); }
 function encode(text) { const bytes = new TextEncoder().encode(text); let raw = ''; for (const byte of bytes) raw += String.fromCharCode(byte); return btoa(raw); }
 function decode(text) { return new TextDecoder().decode(Uint8Array.from(atob(text.replace(/\s/g,'')), c => c.charCodeAt(0))); }
 async function request(url, options = {}) {
+ if (url.startsWith(API+'/git/trees/')) url = '/api/notes?action=list';
+ else if (url.startsWith(API+'/contents/')) url = '/api/notes?path='+encodeURIComponent(url.split('/contents/')[1].split('?')[0]);
+ if (!url.startsWith('/api/')) throw new Error('Unexpected admin request.');
  const abort = new AbortController(); const timer = setTimeout(() => abort.abort(), 30000);
  try {
-  const response = await fetch(url, { ...options, signal: abort.signal, cache: 'no-store', headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...options.headers } });
+  const response = await fetch(url, { ...options, signal: abort.signal, cache: 'no-store', credentials: 'same-origin', headers: { 'X-Notes-Request': '1', 'Content-Type': 'application/json', ...options.headers } });
   if (!response.ok) {
-   const errors = { 401: 'GitHub rejected the token. Reconnect with a valid token.', 403: 'GitHub denied access. Check repository Contents read/write permission and token expiry.', 404: 'Repository or note was not found. Check token access to the website repository.', 409: 'This note changed on GitHub. Refresh the list and reload it before saving.', 422: 'GitHub could not save this change. A note may already exist at this filename.' };
-   throw new Error(errors[response.status] || `GitHub request failed (${response.status}).`);
+   const errors = { 401: 'Your session expired. Sign out and sign in again.', 403: 'Access denied. Check the Vercel configuration or sign in again.', 404: 'The note or admin API was not found. Open this editor on the deployed Vercel site.', 409: 'This note changed on GitHub. Refresh the list and reload it before saving.', 422: 'GitHub could not save this change. A note may already exist at this filename.' };
+   const detail = await response.json().catch(() => ({}));
+   throw new Error(detail.error || errors[response.status] || `Request failed (${response.status}).`);
   }
   return response.status === 204 ? null : response.json();
  } catch (error) { if (error.name === 'AbortError') throw new Error('GitHub took too long to respond. Check the repository before retrying a save.'); throw error; }
@@ -90,25 +94,34 @@ async function saveNote(status) {
   current = { path,sha:result.content.sha,meta }; dirty = false; el('date').readOnly = true; el('editor-heading').textContent = 'Edit note';
   el('note-status').textContent = status === 'published' ? 'Published' : 'Draft'; el('delete-note').hidden = false;
   el('view-note').hidden = status !== 'published'; el('view-note').href = `../notes/${path.split('/').pop().replace(/\.md$/,'')}.html`;
-  message(status === 'published' ? 'Saved to GitHub. The publishing workflow will update your site shortly.' : 'Draft saved to GitHub. It will not appear in the public notes list.');
+  message(status === 'published' ? 'Saved to GitHub. Vercel will rebuild and deploy your site shortly.' : 'Draft saved to GitHub. It will not appear in the public notes list.');
   await loadList();
  } catch(error) { message(error.message,true); } finally { setBusy(false); }
 }
-el('login-form').addEventListener('submit', async event => {
- event.preventDefault(); if (busy) return;
- token = el('token').value.trim(); el('token').value = ''; setBusy(true); message('Checking GitHub access...');
+async function loadSession() {
+ setBusy(true);
  try {
-  const user = await request('https://api.github.com/user');
-  if (user.login.toLowerCase() !== OWNER.toLowerCase()) throw new Error('Connect with the GitHub account that owns this portfolio.');
-  await request(API); await loadList();
-  el('account').textContent = user.login; el('login-panel').hidden = true; el('workspace').hidden = false; el('logout').hidden = false;
-  resetEditor(); message('Connected. You can create, edit, and delete notes.');
- } catch(error) { token = ''; message(error.message,true); } finally { setBusy(false); }
-});
-el('logout').addEventListener('click', () => {
+  const user = await request('/api/session');
+  if (!user.configured) { message('Complete the one-time Vercel admin setup, then redeploy to enable sign-in.', true); return; }
+  if (!user.authenticated) {
+   const reason = new URLSearchParams(window.location.search).get('auth');
+   if (reason === 'denied') message('This GitHub account is not the portfolio administrator.', true);
+   else if (reason) message('Sign-in did not finish. Check the OAuth app settings and try again.', true);
+   return;
+  }
+  el('account').textContent = user.login; await loadList();
+  el('login-panel').hidden = true; el('workspace').hidden = false; el('logout').hidden = false;
+  resetEditor(); message('Signed in. Your notes are ready to manage.');
+ } catch(error) { message(error.message,true); } finally { setBusy(false); }
+}
+el('logout').addEventListener('click', async () => {
  if (!discardOkay()) return;
- token = ''; current = null; files = []; dirty = false; el('note-form').reset(); el('note-list').replaceChildren(); el('account').textContent = '';
- el('workspace').hidden = true; el('logout').hidden = true; el('login-panel').hidden = false; message('Disconnected. Your access token has been cleared.');
+ setBusy(true);
+ try {
+  await request('/api/logout', { method:'POST' });
+  current = null; files = []; dirty = false; el('note-form').reset(); el('note-list').replaceChildren(); el('account').textContent = '';
+  el('workspace').hidden = true; el('logout').hidden = true; el('login-panel').hidden = false; message('Signed out.');
+ } catch(error) { message(error.message,true); } finally { setBusy(false); }
 });
 el('new-note').addEventListener('click', () => { if (discardOkay()) { resetEditor(); el('title').focus(); message('Write your new note.'); } });
 el('refresh-list').addEventListener('click', async () => { setBusy(true); try { await loadList(); message('Note list refreshed.'); } catch(error) { message(error.message,true); } finally { setBusy(false); } });
@@ -120,7 +133,7 @@ el('delete-note').addEventListener('click', async () => {
  setBusy(true); message('Deleting note...');
  try {
   await request(`${API}/contents/${current.path}`, { method:'DELETE',body:JSON.stringify({ message:`Delete learning note: ${current.meta.title}`, sha:current.sha, branch:BRANCH }) });
-  dirty = false; resetEditor(); await loadList(); message('Deleted from GitHub. The publishing workflow will remove its page and archive entry.');
+  dirty = false; resetEditor(); await loadList(); message('Deleted from GitHub. Vercel will remove its page and archive entry after deployment.');
  } catch(error) { message(error.message,true); } finally { setBusy(false); }
 });
 document.querySelectorAll('[data-insert]').forEach(button => button.addEventListener('click', () => {
@@ -129,4 +142,5 @@ document.querySelectorAll('[data-insert]').forEach(button => button.addEventList
  field.setRangeText(text,field.selectionStart,field.selectionEnd,'end'); field.focus(); dirty = true; updateWordCount();
 }));
 window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+loadSession();
 })();

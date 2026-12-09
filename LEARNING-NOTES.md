@@ -1,6 +1,6 @@
 # Easiest option: browser editor
 
-Open admin/ after completing the one-time setup in ADMIN-SETUP.md. You can then add, edit, publish, save drafts, and delete notes without running commands. The instructions below remain available for local authoring.
+Open admin/ after completing the one-time Vercel setup in VERCEL-ADMIN-SETUP.md. You can then add, edit, publish, save drafts, and delete notes without running commands. The instructions below remain available for local authoring.
 
 # Publishing Learning Notes
 

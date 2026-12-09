@@ -1,0 +1,7 @@
+
+.env*
+!.env.example
+.vercel/
+_site/
+__pycache__/
+*.pyc
